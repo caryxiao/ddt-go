@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package grpc;
+
+option go_package = "github.com/caryxiao/ddt-go/pkg/logger/zap_impl/grpc";
+
+service TestService {
+  rpc Success(Request) returns (Response);
+  rpc Fail(Request) returns (Response);
+}
+
+message Request {
+  string value = 1;
+}
+
+message Response {
+  string message = 1;
+}
