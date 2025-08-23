@@ -21,8 +21,9 @@ var (
 )
 
 // GetMysqlDSN 获取MySQL DSN
+// 使用 UTC 时区确保时间一致性，这是企业级应用的标准做法
 func GetMysqlDSN(c *Config) string {
-	return fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=%s&parseTime=True&loc=Local", c.User, c.Password, c.Host, c.Port, c.DBName, c.Charset)
+	return fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=%s&parseTime=True&loc=UTC", c.User, c.Password, c.Host, c.Port, c.DBName, c.Charset)
 }
 
 // GetPostgresDSN 获取PostgreSQL DSN

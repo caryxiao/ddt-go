@@ -21,9 +21,26 @@ func NewLogParsingCfgRepositoryImpl(db *gorm.DB) repositories.LogParsingCfgRepos
 	return gormRepos.NewLogParsingCfgRepository(db)
 }
 
+func NewBatchSyncStatusRepositoryImpl(db *gorm.DB) repositories.BatchSyncStatusRepository {
+	return gormRepos.NewBatchSyncStatusRepository(db)
+}
+
+// NewContractABIRepositoryImpl 创建合约ABI仓库实现
+func NewContractABIRepositoryImpl(db *gorm.DB) repositories.ContractABIRepository {
+	return gormRepos.NewContractABIRepository(db)
+}
+
+// NewTokenBalanceLedgerRepositoryImpl 创建代币余额账本仓库实现
+func NewTokenBalanceLedgerRepositoryImpl(db *gorm.DB) repositories.TokenBalanceLedgerRepository {
+	return gormRepos.NewTokenBalanceLedgerRepository(db)
+}
+
 // RepositoryProviderSet 仓库相关的 Wire provider 集合
 var RepositoryProviderSet = wire.NewSet(
 	NewNetworkRepositoryImpl,
 	NewTokenRepositoryImpl,
 	NewLogParsingCfgRepositoryImpl,
+	NewBatchSyncStatusRepositoryImpl,
+	NewContractABIRepositoryImpl,
+	NewTokenBalanceLedgerRepositoryImpl,
 )

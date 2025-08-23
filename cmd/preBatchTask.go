@@ -12,16 +12,18 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// syncLogCmd represents the syncLog command
-var syncLogCmd = &cobra.Command{
-	Use:   "syncLog",
-	Short: "A brief description of your command",
-	Long: `A longer description that spans multiple lines and likely contains examples
-and usage of using your command. For example:
+// preBatchTaskCmd represents the preBatchTask command
+var preBatchTaskCmd = &cobra.Command{
+	Use:   "preBatchTask",
+	Short: "预处理生成批量任务",
+	Long: `预处理生成批量任务命令用于为指定网络预处理批量数据并生成同步任务。
 
-Cobra is a CLI library for Go that empowers applications.
-This application is a tool to generate the needed files
-to quickly create a Cobra application.`,
+该命令会执行以下操作：
+1. 预处理批量数据到最新状态
+2. 执行区块链数据同步
+
+使用示例：
+  ddt-go preBatchTask --networkID=1`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		configPath, _ := cmd.Flags().GetString("config")
 
@@ -50,8 +52,14 @@ to quickly create a Cobra application.`,
 		container.Logger.Infof("配置文件: %s", configPath)
 		container.Logger.Infof("数据库连接: 已建立")
 
-		// 执行数据库自动迁移
 		ctx := context.Background()
+
+		err = container.BlockChainSyncService.PreBatchDataToLatest(ctx, networkID)
+		if err != nil {
+			cmd.PrintErrf("预处理批量数据失败: %v\n", err)
+			return err
+		}
+
 		err = container.BlockChainSyncService.Sync(ctx, networkID)
 		if err != nil {
 			cmd.PrintErrf("同步日志失败: %v\n", err)
@@ -63,8 +71,8 @@ to quickly create a Cobra application.`,
 }
 
 func init() {
-	rootCmd.AddCommand(syncLogCmd)
-	flags := syncLogCmd.Flags()
+	rootCmd.AddCommand(preBatchTaskCmd)
+	flags := preBatchTaskCmd.Flags()
 	flags.Int64("networkID", 0, "network id")
 
 	// Here you will define your flags and configuration settings.

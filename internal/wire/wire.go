@@ -7,6 +7,7 @@ import (
 	"github.com/caryxiao/ddt-go/internal/blockchain"
 	"github.com/caryxiao/ddt-go/internal/interfaces/repositories"
 	"github.com/caryxiao/ddt-go/internal/migrate"
+	"github.com/caryxiao/ddt-go/pkg/ethclient"
 	"github.com/caryxiao/ddt-go/pkg/kvstore"
 	"github.com/caryxiao/ddt-go/pkg/logger"
 	"github.com/google/wire"
@@ -16,13 +17,18 @@ import (
 // ApplicationContainer 应用容器，包含所有初始化的服务
 type ApplicationContainer struct {
 	// 基础设施层
-	DB                    *gorm.DB
-	KVStore               kvstore.Store
-	Logger                logger.Logger
-	NetworkRepository     repositories.NetworkRepository
-	TokenRepository       repositories.TokenRepository
-	Migrator              *migrate.Migrator
-	BlockChainSyncService *blockchain.SyncService
+	DB                        *gorm.DB
+	KVStore                   kvstore.Store
+	Logger                    logger.Logger
+	NetworkRepository         repositories.NetworkRepository
+	TokenRepository           repositories.TokenRepository
+	LogParsingCfgRepository   repositories.LogParsingCfgRepository
+	BatchSyncStatusRepository repositories.BatchSyncStatusRepository
+	Migrator                  *migrate.Migrator
+	BlockChainSyncService     *blockchain.SyncService
+	BatchTaskGenerator        *blockchain.BatchTaskGenerator
+	EthClientManager          *ethclient.Manager
+	EventTimeBatchService     *blockchain.EventTimeBatchService
 }
 
 // NewApplicationContainer 创建应用容器
@@ -32,17 +38,27 @@ func NewApplicationContainer(
 	logger logger.Logger,
 	networkRepository repositories.NetworkRepository,
 	tokenRepository repositories.TokenRepository,
+	logParsingCfgRepository repositories.LogParsingCfgRepository,
+	batchSyncStatusRepository repositories.BatchSyncStatusRepository,
 	migrator *migrate.Migrator,
 	blockChainSyncService *blockchain.SyncService,
+	batchTaskGenerator *blockchain.BatchTaskGenerator,
+	ethClientManager *ethclient.Manager,
+	eventTimeBatchService *blockchain.EventTimeBatchService,
 ) *ApplicationContainer {
 	return &ApplicationContainer{
-		DB:                    db,
-		KVStore:               kvStore,
-		Logger:                logger,
-		NetworkRepository:     networkRepository,
-		TokenRepository:       tokenRepository,
-		Migrator:              migrator,
-		BlockChainSyncService: blockChainSyncService,
+		DB:                        db,
+		KVStore:                   kvStore,
+		Logger:                    logger,
+		NetworkRepository:         networkRepository,
+		TokenRepository:           tokenRepository,
+		LogParsingCfgRepository:   logParsingCfgRepository,
+		BatchSyncStatusRepository: batchSyncStatusRepository,
+		Migrator:                  migrator,
+		BlockChainSyncService:     blockChainSyncService,
+		BatchTaskGenerator:        batchTaskGenerator,
+		EthClientManager:          ethClientManager,
+		EventTimeBatchService:     eventTimeBatchService,
 	}
 }
 
@@ -54,6 +70,7 @@ var AllProviderSets = wire.NewSet(
 	KVStoreProviderSet,
 	RepositoryProviderSet,
 	ServiceProviderSet,
+	EthClientProviderSet,
 	NewApplicationContainer,
 )
 
@@ -74,6 +91,7 @@ func BuildApplicationContainerForTesting(configPath string) (*ApplicationContain
 		KVStoreProviderSet,
 		RepositoryProviderSet,
 		ServiceProviderSet,
+		EthClientProviderSet,
 		NewApplicationContainer,
 	)
 	return nil, nil, nil

@@ -8,7 +8,6 @@ type ContractABI struct {
 	ContractAddress       string `gorm:"column:contract_address;size:255;not null;default:'';uniqueIndex:uni_network_address" json:"contract_address"` // 合约地址
 	ImplementationAddress string `gorm:"column:implementation_address;size:255;not null;default:''" json:"implementation_address"`                     // 实现合约地址
 	Abi                   string `gorm:"column:abi;type:json;not null" json:"abi"`                                                                     // ABI (JSON string)
-	IsProxy               bool   `gorm:"column:is_proxy;not null;default:false" json:"is_proxy"`                                                       // 是否为代理合约
 	CreatedUID            int64  `gorm:"column:created_uid;not null;default:0" json:"created_uid"`                                                     // 创建者ID
 	UpdatedUID            int64  `gorm:"column:updated_uid;not null;default:0" json:"updated_uid"`                                                     // 更新者ID
 	DeletedUID            int64  `gorm:"column:deleted_uid;not null;default:0" json:"deleted_uid"`                                                     // 删除者ID

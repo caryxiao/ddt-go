@@ -4,6 +4,10 @@ CREATE TABLE IF NOT EXISTS batch_sync_status (
     status ENUM('pending', 'processing', 'completed', 'failed') NOT NULL DEFAULT 'pending' COMMENT '状态',
     from_block BIGINT NOT NULL DEFAULT 0 COMMENT '开始区块',
     to_block BIGINT NOT NULL DEFAULT 0 COMMENT '结束区块',
+    started_at DATETIME DEFAULT NULL COMMENT '开始执行时间',
+    completed_at DATETIME DEFAULT NULL COMMENT '完成时间',
+    batch_size INT NOT NULL DEFAULT 0 COMMENT '批次大小（区块数量）',
+    processed_events_count INT NOT NULL DEFAULT 0 COMMENT '处理的事件数量',
     filter_config JSON NOT NULL COMMENT '定义本次批量查询的过滤配置策略,用于生成eth_getLogs的参数',
     retry_count INT NOT NULL DEFAULT 0 COMMENT '重试次数',
     error_message TEXT COMMENT '错误信息',
@@ -13,5 +17,8 @@ CREATE TABLE IF NOT EXISTS batch_sync_status (
     created_uid BIGINT NOT NULL DEFAULT 0 COMMENT '创建者ID',
     updated_uid BIGINT NOT NULL DEFAULT 0 COMMENT '更新者ID',
     deleted_uid BIGINT NOT NULL DEFAULT 0 COMMENT '删除者ID',
-    INDEX idx_network_status (network_id, status)
+    INDEX idx_network_status (network_id, status),
+    INDEX idx_batch_sync_network_status (network_id, status, from_block, to_block),
+    INDEX idx_batch_sync_block_range (network_id, from_block, to_block),
+    INDEX idx_batch_sync_retry (status, retry_count)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='批次同步状态跟踪表，用于监控和管理区块同步任务';

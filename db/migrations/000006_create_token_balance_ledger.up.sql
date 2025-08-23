@@ -8,13 +8,17 @@ CREATE TABLE IF NOT EXISTS token_balance_ledger (
     balance_after DECIMAL(38, 0) NOT NULL DEFAULT 0 COMMENT '变更后的余额 (使用DECIMAL以支持超大数值)',
     related_tx_hash VARCHAR(255) NOT NULL DEFAULT '' COMMENT '关联的交易哈希',
     related_log_id BIGINT NOT NULL DEFAULT 0 COMMENT '关联的交易日志ID',
-    event_time DATETIME DEFAULT NULL COMMENT '事件发生的时间',
+    block_number BIGINT NOT NULL DEFAULT 0 COMMENT '区块号',
+    event_time DATETIME DEFAULT NULL COMMENT '事件时间',
     created_at DATETIME DEFAULT NULL COMMENT '创建时间',
     updated_at DATETIME DEFAULT NULL COMMENT '更新时间',
     deleted_at DATETIME DEFAULT NULL COMMENT '删除时间',
     created_uid BIGINT NOT NULL DEFAULT 0 COMMENT '创建者ID',
     updated_uid BIGINT NOT NULL DEFAULT 0 COMMENT '更新者ID',
     deleted_uid BIGINT NOT NULL DEFAULT 0 COMMENT '删除者ID',
-    INDEX idx_account_token_time (account_address, token_address, event_time),
-    INDEX idx_related_tx_hash (related_tx_hash)
+    INDEX idx_account_token (account_address, token_address),
+    INDEX idx_related_tx_hash (related_tx_hash),
+    INDEX idx_event_time (event_time),
+    INDEX idx_block_number (block_number),
+    UNIQUE INDEX idx_related_log_id (network_id, block_number, related_log_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='代币余额账本表';

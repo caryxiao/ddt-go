@@ -10,13 +10,13 @@ import (
 
 // NetworkRepository 网络仓库实现
 type NetworkRepository struct {
-	baseRepository[models.Network, domain.Network]
+	*BaseRepository[domain.Network, models.Network]
 }
 
 // NewNetworkRepository 创建网络仓库实例
 func NewNetworkRepository(db *gorm.DB) repositories.NetworkRepository {
 	return &NetworkRepository{
-		baseRepository: newBaseRepository[models.Network, domain.Network](db),
+		BaseRepository: NewBaseRepository[domain.Network, models.Network](db),
 	}
 }
 
@@ -41,7 +41,7 @@ func (r *NetworkRepository) Create(entity *domain.Network) error {
 		DeletedUID:             entity.DeletedUID,
 	}
 
-	if err := r.db.Create(&model).Error; err != nil {
+	if err := r.DB().Create(&model).Error; err != nil {
 		return err
 	}
 
@@ -53,7 +53,7 @@ func (r *NetworkRepository) Create(entity *domain.Network) error {
 // GetByID 根据ID获取网络
 func (r *NetworkRepository) GetByID(id uint) (*domain.Network, error) {
 	var model models.Network
-	if err := r.db.First(&model, id).Error; err != nil {
+	if err := r.DB().First(&model, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, nil
 		}
@@ -86,23 +86,22 @@ func (r *NetworkRepository) Update(entity *domain.Network) error {
 		DeletedUID:             entity.DeletedUID,
 	}
 
-	return r.db.Save(&model).Error
+	return r.DB().Save(&model).Error
 }
 
 // Delete 删除网络
 func (r *NetworkRepository) Delete(id uint) error {
-	return r.db.Delete(&models.Network{}, id).Error
+	return r.DB().Delete(&models.Network{}, id).Error
 }
 
 // List 获取网络列表
 func (r *NetworkRepository) List(opts ...repositories.ListOption) ([]*domain.Network, error) {
 	var models []models.Network
-	query := r.db
+	query := r.DB()
 
 	// 应用查询选项
-	if len(opts) > 0 {
-		opt := opts[0]
-		query = r.applyListOptions(query, &opt)
+	for _, opt := range opts {
+		query = opt.Apply(query)
 	}
 
 	if err := query.Find(&models).Error; err != nil {
@@ -122,10 +121,9 @@ func (r *NetworkRepository) Count(opts ...repositories.ListOption) (int64, error
 	var count int64
 	query := r.db.Model(&models.Network{})
 
-	// 应用过滤条件
-	if len(opts) > 0 {
-		opt := opts[0]
-		query = r.applyFilters(query, &opt)
+	// 应用查询选项
+	for _, opt := range opts {
+		query = opt.Apply(query)
 	}
 
 	if err := query.Count(&count).Error; err != nil {
@@ -133,34 +131,4 @@ func (r *NetworkRepository) Count(opts ...repositories.ListOption) (int64, error
 	}
 
 	return count, nil
-}
-
-// applyListOptions 应用列表查询选项
-func (r *NetworkRepository) applyListOptions(query *gorm.DB, opt *repositories.ListOption) *gorm.DB {
-	// 应用过滤条件
-	query = r.applyFilters(query, opt)
-
-	// 应用排序
-	if opt.SortBy != "" {
-		orderClause := opt.SortBy + " " + opt.Order
-		query = query.Order(orderClause)
-	}
-
-	// 应用分页
-	if opt.Limit > 0 {
-		query = query.Limit(opt.Limit)
-	}
-	if opt.Offset > 0 {
-		query = query.Offset(opt.Offset)
-	}
-
-	return query
-}
-
-// applyFilters 应用过滤条件
-func (r *NetworkRepository) applyFilters(query *gorm.DB, opt *repositories.ListOption) *gorm.DB {
-	for key, value := range opt.Filter {
-		query = query.Where(key+" = ?", value)
-	}
-	return query
 }
