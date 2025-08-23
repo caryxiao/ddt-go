@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS points_ledger (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    network_id BIGINT NOT NULL DEFAULT 0 COMMENT '网络ID',
+    account_address VARCHAR(255) NOT NULL DEFAULT '' COMMENT '账户地址',
+    change_type VARCHAR(50) NOT NULL DEFAULT '' COMMENT '变更类型, increase: 增加, decrease: 减少',
+    change_points BIGINT NOT NULL DEFAULT 0 COMMENT '变更数量',
+    total_points_after BIGINT NOT NULL DEFAULT 0 COMMENT '变更后的积分总数',
+    related_balance_ledger_id BIGINT NOT NULL DEFAULT 0 COMMENT '关联的余额账本ID',
+    calculation_period_start DATETIME DEFAULT NULL COMMENT '计算周期开始时间',
+    calculation_period_end DATETIME DEFAULT NULL COMMENT '计算周期结束时间',
+    base_balance BIGINT NOT NULL DEFAULT 0 COMMENT '计算基础余额（用于持有点计算）',
+    holding_hours DECIMAL(10, 2) NOT NULL DEFAULT 0 COMMENT '持有小时数, 单位小时',
+    rate DECIMAL(10, 4) NOT NULL DEFAULT 0 COMMENT '积分费率',
+    created_at DATETIME DEFAULT NULL COMMENT '创建时间',
+    updated_at DATETIME DEFAULT NULL COMMENT '更新时间',
+    deleted_at DATETIME DEFAULT NULL COMMENT '删除时间',
+    created_uid BIGINT NOT NULL DEFAULT 0 COMMENT '创建者ID',
+    updated_uid BIGINT NOT NULL DEFAULT 0 COMMENT '更新者ID',
+    deleted_uid BIGINT NOT NULL DEFAULT 0 COMMENT '删除者ID',
+    INDEX idx_account_time (account_address, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分账本表';

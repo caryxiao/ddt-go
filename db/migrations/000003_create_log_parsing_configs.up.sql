@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS log_parsing_configs (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    network_id BIGINT NOT NULL DEFAULT 0 COMMENT '网络ID',
+    config_name VARCHAR(255) NOT NULL DEFAULT '' COMMENT '配置名称',
+    is_active BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否激活',
+    contract_address VARCHAR(255) NOT NULL DEFAULT '' COMMENT '监听的合约地址',
+    contract_name VARCHAR(255) NOT NULL DEFAULT '' COMMENT '合约名称',
+    event_name VARCHAR(255) NOT NULL DEFAULT '' COMMENT '事件名称',
+    event_description VARCHAR(255) NOT NULL DEFAULT '' COMMENT '事件描述',
+    event_signature VARCHAR(66) NOT NULL DEFAULT '' COMMENT '事件签名的哈希(keccak256) (topic[0])',
+    abi_signature TEXT COMMENT 'ABI签名',
+    last_synced_block BIGINT NOT NULL DEFAULT 0 COMMENT '最后同步区块',
+    parser_config JSON NOT NULL COMMENT '解析器配置',
+    created_at DATETIME DEFAULT NULL COMMENT '创建时间',
+    updated_at DATETIME DEFAULT NULL COMMENT '更新时间',
+    deleted_at DATETIME DEFAULT NULL COMMENT '删除时间',
+    created_uid BIGINT NOT NULL DEFAULT 0 COMMENT '创建者ID',
+    updated_uid BIGINT NOT NULL DEFAULT 0 COMMENT '更新者ID',
+    deleted_uid BIGINT NOT NULL DEFAULT 0 COMMENT '删除者ID',
+    UNIQUE KEY uni_network_addr_event (network_id, contract_address, event_signature)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='日志解析配置表';

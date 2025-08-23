@@ -1,0 +1,52 @@
+[app]
+name = "ddt-go"
+env = "development"
+version = "0.0.1"
+
+[logger]
+service_name = "ddt-go"
+mode = "console"
+path = "logs"
+level = "debug"
+compress = false
+keep_days = 30
+
+[database]
+default = "default"
+[database.db.default]
+driver = "mysql"       # 数据库驱动
+host = "localhost"     # 数据库主机
+port = 3306            # 数据库端口
+user = "root"          # 数据库用户
+password = "123456"    # 数据库密码
+db_name = "web3_ddt"   # 数据库名称
+logger_level = "debug" # 日志级别
+table_prefix = ""      # 表前缀
+read_only = false      # 是否只读
+slow_threshold = 100   # 慢查询阈值
+charset = "utf8mb4"    # 字符集
+max_conns = 100        # 最大连接数
+max_idle = 10          # 最大空闲连接数
+max_life = "1h"        # 连接最大生命周期
+
+# [kvstore]
+# type = "memory" # 存储类型
+# [kvstore.memory]
+# max_entries = 10000      # 最大条目数
+# cleanup_interval = "10m" # 清理间隔
+
+# Redis配置（备用）
+[kvstore]
+type = "redis" # 存储类型
+[kvstore.redis]
+addrs = ["localhost:6379"] # 地址
+password = ""              # 密码
+db = 0                     # 数据库
+pool_size = 10             # 连接池大小
+min_idle_conns = 3         # 最小空闲连接数 
+max_retries = 3            # 最大重试次数
+dial_timeout = "5s"        # 连接超时时间
+read_timeout = "3s"        # 读取超时时间
+write_timeout = "3s"       # 写入超时时间
+idle_timeout = "1m"        # 连接空闲时间
+cluster = false            # 是否集群

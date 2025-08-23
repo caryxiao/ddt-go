@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS tokens (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    network_id BIGINT NOT NULL DEFAULT 0 COMMENT '网络ID',
+    token_name VARCHAR(255) NOT NULL DEFAULT '' COMMENT '代币名称',
+    token_symbol VARCHAR(255) NOT NULL DEFAULT '' COMMENT '代币符号',
+    token_decimals INT NOT NULL DEFAULT 0 COMMENT '代币小数位数',
+    token_type VARCHAR(50) NOT NULL DEFAULT '' COMMENT '代币类型, erc20: ERC20, erc721: ERC721, erc1155: ERC1155, other: 其他',
+    token_address VARCHAR(255) NOT NULL DEFAULT '' COMMENT '代币地址',
+    token_logo VARCHAR(255) NOT NULL DEFAULT '' COMMENT '代币Logo',
+    token_description VARCHAR(255) NOT NULL DEFAULT '' COMMENT '代币描述',
+    is_active BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否激活',
+    created_at DATETIME DEFAULT NULL COMMENT '创建时间',
+    updated_at DATETIME DEFAULT NULL COMMENT '更新时间',
+    deleted_at DATETIME DEFAULT NULL COMMENT '删除时间',
+    created_uid BIGINT NOT NULL DEFAULT 0 COMMENT '创建者ID',
+    updated_uid BIGINT NOT NULL DEFAULT 0 COMMENT '更新者ID',
+    deleted_uid BIGINT NOT NULL DEFAULT 0 COMMENT '删除者ID',
+    INDEX idx_token_symbol (token_symbol),
+    UNIQUE KEY uni_network_address (network_id, token_address)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='代币表配置';
