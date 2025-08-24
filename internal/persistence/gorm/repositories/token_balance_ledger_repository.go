@@ -150,10 +150,10 @@ func (r *tokenBalanceLedgerRepository) BatchUpdateEventTime(blockTimeMap map[uin
 	return nil
 }
 
-// FindRecordsWithoutEventTime 查找没有event_time的记录
+// FindRecordsWithoutEventTime 查找指定网络中event_time为空的记录
 func (r *tokenBalanceLedgerRepository) FindRecordsWithoutEventTime(networkID int64, limit int) ([]*domain.TokenBalanceLedger, error) {
 	var modelList []models.TokenBalanceLedger
-	query := r.DB().Where("network_id = ? AND event_time IS NULL", networkID).Order("block_number ASC, id ASC")
+	query := r.DB().Where("network_id = ? AND event_time IS NULL", networkID)
 
 	if limit > 0 {
 		query = query.Limit(limit)
@@ -161,12 +161,73 @@ func (r *tokenBalanceLedgerRepository) FindRecordsWithoutEventTime(networkID int
 
 	err := query.Find(&modelList).Error
 	if err != nil {
-		return nil, fmt.Errorf("failed to find records without event_time: %w", err)
+		return nil, fmt.Errorf("failed to find records without event_time for network %d: %w", networkID, err)
 	}
 
 	result := make([]*domain.TokenBalanceLedger, 0, len(modelList))
 	for _, model := range modelList {
 		result = append(result, models.TokenBalanceLedgerToDomain(&model))
+	}
+
+	return result, nil
+}
+
+// FindGroupedByNetworkAndAccount 按网络ID和账户地址分组查找记录
+func (r *tokenBalanceLedgerRepository) FindGroupedByNetworkAndAccount() (map[string][]*domain.TokenBalanceLedger, error) {
+	var modelList []models.TokenBalanceLedger
+	err := r.DB().Where("event_time IS NOT NULL").Find(&modelList).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to find grouped records: %w", err)
+	}
+
+	result := make(map[string][]*domain.TokenBalanceLedger)
+	for _, model := range modelList {
+		key := fmt.Sprintf("%d_%s", model.NetworkID, model.AccountAddress)
+		domainRecord := models.TokenBalanceLedgerToDomain(&model)
+		result[key] = append(result[key], domainRecord)
+	}
+
+	return result, nil
+}
+
+// FindByNetworkAndAccountWithEventTime 查找指定网络和账户的有event_time的记录
+func (r *tokenBalanceLedgerRepository) FindByNetworkAndAccountWithEventTime(networkID int64, accountAddress string) ([]*domain.TokenBalanceLedger, error) {
+	var modelList []models.TokenBalanceLedger
+	err := r.DB().Where("network_id = ? AND account_address = ? AND event_time IS NOT NULL", networkID, accountAddress).
+		Order("event_time ASC").Find(&modelList).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to find records for network %d and account %s: %w", networkID, accountAddress, err)
+	}
+
+	result := make([]*domain.TokenBalanceLedger, 0, len(modelList))
+	for _, model := range modelList {
+		result = append(result, models.TokenBalanceLedgerToDomain(&model))
+	}
+
+	return result, nil
+}
+
+// CheckAccountsWithNullEventTime 检查所有网络和账户组合是否有event_time为空的记录
+func (r *tokenBalanceLedgerRepository) CheckAccountsWithNullEventTime() (map[string]bool, error) {
+	type AccountGroup struct {
+		NetworkID      int64  `gorm:"column:network_id"`
+		AccountAddress string `gorm:"column:account_address"`
+		HasNullTime    bool   `gorm:"column:has_null_time"`
+	}
+
+	var groups []AccountGroup
+	err := r.DB().Model(&models.TokenBalanceLedger{}).
+		Select("network_id, account_address, COUNT(CASE WHEN event_time IS NULL THEN 1 END) > 0 as has_null_time").
+		Group("network_id, account_address").
+		Scan(&groups).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to check accounts with null event_time: %w", err)
+	}
+
+	result := make(map[string]bool)
+	for _, group := range groups {
+		key := fmt.Sprintf("%d_%s", group.NetworkID, group.AccountAddress)
+		result[key] = group.HasNullTime
 	}
 
 	return result, nil

@@ -182,5 +182,58 @@ func TokenBalanceLedgerToModel(entity *domain.TokenBalanceLedger) *TokenBalanceL
 	}
 }
 
+// PointsLedgerToDomain 将 PointsLedger 模型转换为领域实体
+func PointsLedgerToDomain(model *PointsLedger) *domain.PointsLedger {
+	if model == nil {
+		return nil
+	}
+
+	// 安全地处理时间指针
+	var calculationPeriodStart, calculationPeriodEnd time.Time
+	if model.CalculationPeriodStart != nil {
+		calculationPeriodStart = *model.CalculationPeriodStart
+	}
+	if model.CalculationPeriodEnd != nil {
+		calculationPeriodEnd = *model.CalculationPeriodEnd
+	}
+
+	return &domain.PointsLedger{
+		BaseEntity:             Converter.ConvertBaseModelToEntity(model.BaseModel),
+		NetworkID:              model.NetworkID,
+		AccountAddress:         model.AccountAddress,
+		ChangeType:             model.ChangeType,
+		ChangePoint:            model.ChangePoints,
+		TotalPointAfter:        model.TotalPointsAfter,
+		RelatedBalanceLedgerID: model.RelatedBalanceLedgerID,
+		CalculationPeriodStart: calculationPeriodStart,
+		CalculationPeriodEnd:   calculationPeriodEnd,
+		BaseBalance:            model.BaseBalance,
+		HoldingHours:           model.HoldingHours,
+		Rate:                   model.Rate,
+	}
+}
+
+// PointsLedgerToModel 将 PointsLedger 领域实体转换为模型
+func PointsLedgerToModel(entity *domain.PointsLedger) *PointsLedger {
+	if entity == nil {
+		return nil
+	}
+
+	return &PointsLedger{
+		BaseModel:              Converter.ConvertEntityToBaseModel(entity.BaseEntity),
+		NetworkID:              entity.NetworkID,
+		AccountAddress:         entity.AccountAddress,
+		ChangeType:             entity.ChangeType,
+		ChangePoints:           entity.ChangePoint,
+		TotalPointsAfter:       entity.TotalPointAfter,
+		RelatedBalanceLedgerID: entity.RelatedBalanceLedgerID,
+		CalculationPeriodStart: &entity.CalculationPeriodStart,
+		CalculationPeriodEnd:   &entity.CalculationPeriodEnd,
+		BaseBalance:            entity.BaseBalance,
+		HoldingHours:           entity.HoldingHours,
+		Rate:                   entity.Rate,
+	}
+}
+
 // 全局转换器实例
 var Converter = NewModelConverter()

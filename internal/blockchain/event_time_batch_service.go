@@ -13,7 +13,6 @@ import (
 	"github.com/caryxiao/ddt-go/pkg/ethclient"
 	"github.com/caryxiao/ddt-go/pkg/kvstore"
 	"github.com/caryxiao/ddt-go/pkg/logger"
-	"github.com/caryxiao/ddt-go/pkg/metrics"
 )
 
 type EventTimeBatchServiceDeps struct {
@@ -22,7 +21,6 @@ type EventTimeBatchServiceDeps struct {
 	NetworkRepository            repositories.NetworkRepository
 	EthClientManager             *ethclient.Manager
 	KvStore                      kvstore.Store
-	Metrics                      *metrics.EventTimeBatchMetrics
 }
 
 // EventTimeBatchService 事件时间批量更新服务
@@ -36,7 +34,6 @@ type EventTimeBatchService struct {
 	maxCacheSize                 int           // 最大缓存大小
 	cacheKeyPrefix               string        // 缓存键前缀
 	circuitBreaker               *circuitbreaker.CircuitBreaker
-	metrics                      *metrics.EventTimeBatchMetrics
 	batchOptimizer               *adaptive.BatchOptimizer
 }
 
@@ -62,7 +59,6 @@ func NewEventTimeBatchService(deps *EventTimeBatchServiceDeps) *EventTimeBatchSe
 		maxCacheSize:                 10000,         // 默认最大缓存大小
 		cacheKeyPrefix:               "block_time:", // 缓存键前缀
 		circuitBreaker:               circuitbreaker.New(cbConfig),
-		metrics:                      deps.Metrics,
 		batchOptimizer:               batchOptimizer,
 	}
 }
@@ -91,12 +87,8 @@ func (s *EventTimeBatchService) ProcessEventTimeUpdates(ctx context.Context, net
 			s.logger.Errorf("批量处理失败, network_id: %d, error: %v, circuit_breaker_state: %s", 
 				networkID, err, s.circuitBreaker.GetState())
 			
-			// 记录失败指标
-			s.metrics.RecordBatchFailed()
-			
-			// 如果是熔断器开启导致的错误，记录并返回
+			// 如果是熔断器开启导致的错误，返回
 			if s.circuitBreaker.GetState() == circuitbreaker.StateOpen {
-				s.metrics.RecordCircuitBreakerOpen()
 				return fmt.Errorf("circuit breaker opened due to failures: %w", err)
 			}
 			
@@ -123,15 +115,7 @@ func (s *EventTimeBatchService) ProcessEventTimeUpdates(ctx context.Context, net
 	return nil
 }
 
-// GetMetrics 获取监控指标
-func (s *EventTimeBatchService) GetMetrics() metrics.MetricsSnapshot {
-	return s.metrics.GetMetrics()
-}
 
-// ResetMetrics 重置监控指标
-func (s *EventTimeBatchService) ResetMetrics() {
-	s.metrics.Reset()
-}
 
 // GetOptimizerStats 获取批处理优化器统计信息
 func (s *EventTimeBatchService) GetOptimizerStats() adaptive.OptimizerStats {
@@ -163,7 +147,6 @@ func (s *EventTimeBatchService) processBatch(ctx context.Context, networkID int6
 	}
 	
 	*hasMore = true
-	recordCount := int64(len(records))
 
 	// 收集所有需要查询的区块号
 	blockNumbers := s.collectUniqueBlockNumbers(records)
@@ -184,8 +167,7 @@ func (s *EventTimeBatchService) processBatch(ctx context.Context, networkID int6
 	*processedCount += len(records)
 	processingTime := time.Since(startTime)
 	
-	// 记录成功处理的指标
-	s.metrics.RecordBatchProcessed(recordCount, processingTime)
+
 	
 	// 记录处理时间到批处理优化器
 	s.batchOptimizer.RecordProcessingTime(processingTime, len(records))

@@ -17,18 +17,21 @@ import (
 // ApplicationContainer 应用容器，包含所有初始化的服务
 type ApplicationContainer struct {
 	// 基础设施层
-	DB                        *gorm.DB
-	KVStore                   kvstore.Store
-	Logger                    logger.Logger
-	NetworkRepository         repositories.NetworkRepository
-	TokenRepository           repositories.TokenRepository
-	LogParsingCfgRepository   repositories.LogParsingCfgRepository
-	BatchSyncStatusRepository repositories.BatchSyncStatusRepository
-	Migrator                  *migrate.Migrator
-	BlockChainSyncService     *blockchain.SyncService
-	BatchTaskGenerator        *blockchain.BatchTaskGenerator
-	EthClientManager          *ethclient.Manager
-	EventTimeBatchService     *blockchain.EventTimeBatchService
+	DB                           *gorm.DB
+	KVStore                      kvstore.Store
+	Logger                       logger.Logger
+	NetworkRepository            repositories.NetworkRepository
+	TokenRepository              repositories.TokenRepository
+	LogParsingCfgRepository      repositories.LogParsingCfgRepository
+	BatchSyncStatusRepository    repositories.BatchSyncStatusRepository
+	TokenBalanceLedgerRepository repositories.TokenBalanceLedgerRepository
+	PointsLedgerRepository       repositories.PointsLedgerRepository
+	Migrator                     *migrate.Migrator
+	BlockChainSyncService        *blockchain.SyncService
+	BatchTaskGenerator           *blockchain.BatchTaskGenerator
+	EthClientManager             *ethclient.Manager
+	EventTimeBatchService        *blockchain.EventTimeBatchService
+	CalculationPointsService     *blockchain.CalculationPointsService
 }
 
 // NewApplicationContainer 创建应用容器
@@ -40,25 +43,31 @@ func NewApplicationContainer(
 	tokenRepository repositories.TokenRepository,
 	logParsingCfgRepository repositories.LogParsingCfgRepository,
 	batchSyncStatusRepository repositories.BatchSyncStatusRepository,
+	tokenBalanceLedgerRepository repositories.TokenBalanceLedgerRepository,
+	pointsLedgerRepository repositories.PointsLedgerRepository,
 	migrator *migrate.Migrator,
 	blockChainSyncService *blockchain.SyncService,
 	batchTaskGenerator *blockchain.BatchTaskGenerator,
 	ethClientManager *ethclient.Manager,
 	eventTimeBatchService *blockchain.EventTimeBatchService,
+	calculationPointsService *blockchain.CalculationPointsService,
 ) *ApplicationContainer {
 	return &ApplicationContainer{
-		DB:                        db,
-		KVStore:                   kvStore,
-		Logger:                    logger,
-		NetworkRepository:         networkRepository,
-		TokenRepository:           tokenRepository,
-		LogParsingCfgRepository:   logParsingCfgRepository,
-		BatchSyncStatusRepository: batchSyncStatusRepository,
-		Migrator:                  migrator,
-		BlockChainSyncService:     blockChainSyncService,
-		BatchTaskGenerator:        batchTaskGenerator,
-		EthClientManager:          ethClientManager,
-		EventTimeBatchService:     eventTimeBatchService,
+		DB:                           db,
+		KVStore:                      kvStore,
+		Logger:                       logger,
+		NetworkRepository:            networkRepository,
+		TokenRepository:              tokenRepository,
+		LogParsingCfgRepository:      logParsingCfgRepository,
+		BatchSyncStatusRepository:    batchSyncStatusRepository,
+		TokenBalanceLedgerRepository: tokenBalanceLedgerRepository,
+		PointsLedgerRepository:       pointsLedgerRepository,
+		Migrator:                     migrator,
+		BlockChainSyncService:        blockChainSyncService,
+		BatchTaskGenerator:           batchTaskGenerator,
+		EthClientManager:             ethClientManager,
+		EventTimeBatchService:        eventTimeBatchService,
+		CalculationPointsService:     calculationPointsService,
 	}
 }
 

@@ -26,5 +26,14 @@ type TokenBalanceLedgerRepository interface {
 	BatchUpdateEventTime(blockTimeMap map[uint64]time.Time) error
 
 	// FindRecordsWithoutEventTime 查找没有event_time的记录
-	FindRecordsWithoutEventTime(networkID int64, limit int) ([]*domain.TokenBalanceLedger, error)
+FindRecordsWithoutEventTime(networkID int64, limit int) ([]*domain.TokenBalanceLedger, error)
+
+// FindGroupedByNetworkAndAccount 按网络ID和账户地址分组查找余额记录
+FindGroupedByNetworkAndAccount() (map[string][]*domain.TokenBalanceLedger, error)
+
+// FindByNetworkAndAccountWithEventTime 查找指定网络和账户且event_time不为空的记录
+FindByNetworkAndAccountWithEventTime(networkID int64, accountAddress string) ([]*domain.TokenBalanceLedger, error)
+
+// CheckAccountsWithNullEventTime 检查哪些账户组合存在event_time为空的记录
+CheckAccountsWithNullEventTime() (map[string]bool, error)
 }

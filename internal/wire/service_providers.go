@@ -6,7 +6,6 @@ import (
 	"github.com/caryxiao/ddt-go/pkg/ethclient"
 	"github.com/caryxiao/ddt-go/pkg/kvstore"
 	"github.com/caryxiao/ddt-go/pkg/logger"
-	"github.com/caryxiao/ddt-go/pkg/metrics"
 	"github.com/google/wire"
 )
 
@@ -41,16 +40,12 @@ func NewEventTimeBatchServiceDeps(
 	ethClientManager *ethclient.Manager,
 	kvstore kvstore.Store,
 ) *blockchain.EventTimeBatchServiceDeps {
-	// 创建Metrics实例
-	metricsInstance := metrics.NewEventTimeBatchMetrics()
-	
 	return &blockchain.EventTimeBatchServiceDeps{
 		Logger:                       logger,
 		TokenBalanceLedgerRepository: tokenBalanceLedgerRepository,
 		NetworkRepository:            networkRepository,
 		EthClientManager:             ethClientManager,
 		KvStore:                      kvstore,
-		Metrics:                      metricsInstance,
 	}
 }
 
@@ -58,6 +53,7 @@ func NewEventTimeBatchServiceDeps(
 var ServiceProviderSet = wire.NewSet(
 	wire.Struct(new(blockchain.SyncService), "*"),
 	wire.Struct(new(blockchain.BatchTaskGenerator), "*"),
+	wire.Struct(new(blockchain.CalculationPointsService), "*"),
 	NewEventTimeBatchServiceDeps,
 	blockchain.NewEventTimeBatchService,
 	NewLogParsingServiceDeps,

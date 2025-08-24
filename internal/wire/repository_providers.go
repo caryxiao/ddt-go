@@ -35,6 +35,10 @@ func NewTokenBalanceLedgerRepositoryImpl(db *gorm.DB) repositories.TokenBalanceL
 	return gormRepos.NewTokenBalanceLedgerRepository(db)
 }
 
+func NewPointsLedgerRepositoryImpl(db *gorm.DB) repositories.PointsLedgerRepository {
+	return gormRepos.NewPointsLedgerRepository(db)
+}
+
 // RepositoryProviderSet 仓库相关的 Wire provider 集合
 var RepositoryProviderSet = wire.NewSet(
 	NewNetworkRepositoryImpl,
@@ -43,4 +47,5 @@ var RepositoryProviderSet = wire.NewSet(
 	NewBatchSyncStatusRepositoryImpl,
 	NewContractABIRepositoryImpl,
 	NewTokenBalanceLedgerRepositoryImpl,
+	NewPointsLedgerRepositoryImpl,
 )

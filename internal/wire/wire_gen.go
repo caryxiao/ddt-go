@@ -47,6 +47,8 @@ func BuildApplicationContainer(configPath string) (*ApplicationContainer, func()
 	tokenRepository := NewTokenRepositoryImpl(db)
 	logParsingCfgRepository := NewLogParsingCfgRepositoryImpl(db)
 	batchSyncStatusRepository := NewBatchSyncStatusRepositoryImpl(db)
+	tokenBalanceLedgerRepository := NewTokenBalanceLedgerRepositoryImpl(db)
+	pointsLedgerRepository := NewPointsLedgerRepositoryImpl(db)
 	migrator, err := NewMigratorWithConfig(db, logger)
 	if err != nil {
 		return nil, nil, err
@@ -58,7 +60,6 @@ func BuildApplicationContainer(configPath string) (*ApplicationContainer, func()
 		Logger:                    logger,
 	}
 	contractABIRepository := NewContractABIRepositoryImpl(db)
-	tokenBalanceLedgerRepository := NewTokenBalanceLedgerRepositoryImpl(db)
 	manager := NewEthClientManager(networkRepository, logger)
 	eventTimeBatchServiceDeps := NewEventTimeBatchServiceDeps(logger, tokenBalanceLedgerRepository, networkRepository, manager, store)
 	eventTimeBatchService := blockchain.NewEventTimeBatchService(eventTimeBatchServiceDeps)
@@ -74,7 +75,12 @@ func BuildApplicationContainer(configPath string) (*ApplicationContainer, func()
 		KvStore:                   store,
 		Logger:                    logger,
 	}
-	applicationContainer := NewApplicationContainer(db, store, logger, networkRepository, tokenRepository, logParsingCfgRepository, batchSyncStatusRepository, migrator, syncService, batchTaskGenerator, manager, eventTimeBatchService)
+	calculationPointsService := &blockchain.CalculationPointsService{
+		PointsLedgerRepository:       pointsLedgerRepository,
+		TokenBalanceLedgerRepository: tokenBalanceLedgerRepository,
+		Logger:                       logger,
+	}
+	applicationContainer := NewApplicationContainer(db, store, logger, networkRepository, tokenRepository, logParsingCfgRepository, batchSyncStatusRepository, tokenBalanceLedgerRepository, pointsLedgerRepository, migrator, syncService, batchTaskGenerator, manager, eventTimeBatchService, calculationPointsService)
 	return applicationContainer, func() {
 	}, nil
 }
@@ -103,6 +109,8 @@ func BuildApplicationContainerForTesting(configPath string) (*ApplicationContain
 	tokenRepository := NewTokenRepositoryImpl(db)
 	logParsingCfgRepository := NewLogParsingCfgRepositoryImpl(db)
 	batchSyncStatusRepository := NewBatchSyncStatusRepositoryImpl(db)
+	tokenBalanceLedgerRepository := NewTokenBalanceLedgerRepositoryImpl(db)
+	pointsLedgerRepository := NewPointsLedgerRepositoryImpl(db)
 	migrator, err := NewMigratorWithConfig(db, logger)
 	if err != nil {
 		return nil, nil, err
@@ -114,7 +122,6 @@ func BuildApplicationContainerForTesting(configPath string) (*ApplicationContain
 		Logger:                    logger,
 	}
 	contractABIRepository := NewContractABIRepositoryImpl(db)
-	tokenBalanceLedgerRepository := NewTokenBalanceLedgerRepositoryImpl(db)
 	manager := NewEthClientManager(networkRepository, logger)
 	eventTimeBatchServiceDeps := NewEventTimeBatchServiceDeps(logger, tokenBalanceLedgerRepository, networkRepository, manager, store)
 	eventTimeBatchService := blockchain.NewEventTimeBatchService(eventTimeBatchServiceDeps)
@@ -130,7 +137,12 @@ func BuildApplicationContainerForTesting(configPath string) (*ApplicationContain
 		KvStore:                   store,
 		Logger:                    logger,
 	}
-	applicationContainer := NewApplicationContainer(db, store, logger, networkRepository, tokenRepository, logParsingCfgRepository, batchSyncStatusRepository, migrator, syncService, batchTaskGenerator, manager, eventTimeBatchService)
+	calculationPointsService := &blockchain.CalculationPointsService{
+		PointsLedgerRepository:       pointsLedgerRepository,
+		TokenBalanceLedgerRepository: tokenBalanceLedgerRepository,
+		Logger:                       logger,
+	}
+	applicationContainer := NewApplicationContainer(db, store, logger, networkRepository, tokenRepository, logParsingCfgRepository, batchSyncStatusRepository, tokenBalanceLedgerRepository, pointsLedgerRepository, migrator, syncService, batchTaskGenerator, manager, eventTimeBatchService, calculationPointsService)
 	return applicationContainer, func() {
 	}, nil
 }
@@ -140,18 +152,21 @@ func BuildApplicationContainerForTesting(configPath string) (*ApplicationContain
 // ApplicationContainer 应用容器，包含所有初始化的服务
 type ApplicationContainer struct {
 	// 基础设施层
-	DB                        *gorm.DB
-	KVStore                   kvstore.Store
-	Logger                    logger.Logger
-	NetworkRepository         repositories.NetworkRepository
-	TokenRepository           repositories.TokenRepository
-	LogParsingCfgRepository   repositories.LogParsingCfgRepository
-	BatchSyncStatusRepository repositories.BatchSyncStatusRepository
-	Migrator                  *migrate.Migrator
-	BlockChainSyncService     *blockchain.SyncService
-	BatchTaskGenerator        *blockchain.BatchTaskGenerator
-	EthClientManager          *ethclient.Manager
-	EventTimeBatchService     *blockchain.EventTimeBatchService
+	DB                           *gorm.DB
+	KVStore                      kvstore.Store
+	Logger                       logger.Logger
+	NetworkRepository            repositories.NetworkRepository
+	TokenRepository              repositories.TokenRepository
+	LogParsingCfgRepository      repositories.LogParsingCfgRepository
+	BatchSyncStatusRepository    repositories.BatchSyncStatusRepository
+	TokenBalanceLedgerRepository repositories.TokenBalanceLedgerRepository
+	PointsLedgerRepository       repositories.PointsLedgerRepository
+	Migrator                     *migrate.Migrator
+	BlockChainSyncService        *blockchain.SyncService
+	BatchTaskGenerator           *blockchain.BatchTaskGenerator
+	EthClientManager             *ethclient.Manager
+	EventTimeBatchService        *blockchain.EventTimeBatchService
+	CalculationPointsService     *blockchain.CalculationPointsService
 }
 
 // NewApplicationContainer 创建应用容器
@@ -163,25 +178,31 @@ func NewApplicationContainer(
 	tokenRepository repositories.TokenRepository,
 	logParsingCfgRepository repositories.LogParsingCfgRepository,
 	batchSyncStatusRepository repositories.BatchSyncStatusRepository,
+	tokenBalanceLedgerRepository repositories.TokenBalanceLedgerRepository,
+	pointsLedgerRepository repositories.PointsLedgerRepository,
 	migrator *migrate.Migrator,
 	blockChainSyncService *blockchain.SyncService,
 	batchTaskGenerator *blockchain.BatchTaskGenerator,
 	ethClientManager *ethclient.Manager,
 	eventTimeBatchService *blockchain.EventTimeBatchService,
+	calculationPointsService *blockchain.CalculationPointsService,
 ) *ApplicationContainer {
 	return &ApplicationContainer{
-		DB:                        db,
-		KVStore:                   kvStore,
-		Logger:                    logger2,
-		NetworkRepository:         networkRepository,
-		TokenRepository:           tokenRepository,
-		LogParsingCfgRepository:   logParsingCfgRepository,
-		BatchSyncStatusRepository: batchSyncStatusRepository,
-		Migrator:                  migrator,
-		BlockChainSyncService:     blockChainSyncService,
-		BatchTaskGenerator:        batchTaskGenerator,
-		EthClientManager:          ethClientManager,
-		EventTimeBatchService:     eventTimeBatchService,
+		DB:                           db,
+		KVStore:                      kvStore,
+		Logger:                       logger2,
+		NetworkRepository:            networkRepository,
+		TokenRepository:              tokenRepository,
+		LogParsingCfgRepository:      logParsingCfgRepository,
+		BatchSyncStatusRepository:    batchSyncStatusRepository,
+		TokenBalanceLedgerRepository: tokenBalanceLedgerRepository,
+		PointsLedgerRepository:       pointsLedgerRepository,
+		Migrator:                     migrator,
+		BlockChainSyncService:        blockChainSyncService,
+		BatchTaskGenerator:           batchTaskGenerator,
+		EthClientManager:             ethClientManager,
+		EventTimeBatchService:        eventTimeBatchService,
+		CalculationPointsService:     calculationPointsService,
 	}
 }
 
